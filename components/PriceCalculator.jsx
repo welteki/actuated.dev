@@ -138,14 +138,15 @@ function Input({
   );
 }
 
-const FIRST_SERVER_PRICE = 150;
-const ADDITIONAL_SERVER_PRICE = 150;
-const CHECKOUT_URL =
+const PERSONAL = {
+  name: "Personal",
+  servers: 1,
+  price: 25,
+  checkout: "https://buy.polar.sh/polar_cl_VYdbJBPbnBP2phj29IJrSw6BiK1nMxZrfYHvO2fBwfr",
+};
+const TEAM_RATE = 150;
+const TEAM_CHECKOUT =
   "https://buy.polar.sh/polar_cl_U1y5LRnxHl7U2l7PCGtfCcLNMUEknPiMn84xS0PWcb5";
-
-function calcPrice(servers) {
-  return FIRST_SERVER_PRICE + (servers - 1) * ADDITIONAL_SERVER_PRICE;
-}
 
 const plans = [
   ...Array.from({ length: 10 }, (_, i) => {
@@ -154,7 +155,8 @@ const plans = [
       name: `${servers} server${servers > 1 ? "s" : ""}`,
       servers,
       sliderLabel: String(servers),
-      price: calcPrice(servers),
+      price: servers * TEAM_RATE,
+      checkout: TEAM_CHECKOUT,
     };
   }),
   {
@@ -216,22 +218,14 @@ function Slider({ value, onChange, steps, labels }) {
   );
 }
 
-function PlanSelection({ plans, onSelect }) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  const handleChange = (plan) => {
-    const index = plans.findIndex((p) => p.name === plan.name);
-    setSelectedIndex(index);
-    onSelect && onSelect(plan);
-  };
-
+function PlanSelection({ selectedPlan, onSelect }) {
   return (
     <div>
       <p className="text-sm/6 font-semibold text-gray-900">How many servers?</p>
       <div className="mt-3">
         <Slider
-          value={selectedIndex}
-          onChange={handleChange}
+          value={plans.indexOf(selectedPlan)}
+          onChange={onSelect}
           steps={plans}
           labels={plans.map((plan) => plan.sliderLabel)}
         />
@@ -286,7 +280,7 @@ function PricingSummary({ summary }) {
     <div className={`${styles.summary} py-6 px-6`}>
       <div className="max-w-xs">
         <p className="text-base font-semibold text-indigo-600">
-          {summary.plan.isEnterprise ? "Actuated Custom" : "Actuated + GitHub.com"}
+          {summary.plan.isEnterprise ? "Actuated Custom" : summary.plan === PERSONAL ? "Actuated Personal" : "Actuated Teams"}
         </p>
         <div className="mt-4">
           <ul className="list-disc pl-5 space-y-2">
@@ -302,12 +296,9 @@ function PricingSummary({ summary }) {
                   {summary.plan.servers > 1 ? "s" : ""}
                 </li>
                 <li className="text-sm text-gray-600">
-                  Reports across organisations, repositories, and users
+                  Usage reports for your GitHub account
                 </li>
                 <li className="text-sm text-gray-600">SSH debugging for Linux jobs</li>
-                <li className="text-sm text-gray-600">
-                  Prometheus metrics for servers and jobs
-                </li>
                 <li className="text-sm text-gray-600">
                   Self-service plans: best-effort support via email.
                 </li>
@@ -367,10 +358,10 @@ function PricingSummary({ summary }) {
           <div className={styles.summaryActions}>
             {!summary.plan.isEnterprise && (
               <a
-                href={CHECKOUT_URL}
+                href={summary.plan.checkout}
                 className="inline rounded-md bg-indigo-600 px-6 py-2 text-center text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
-                Checkout
+                Checkout {summary.plan === PERSONAL ? "Personal" : "Teams"}
               </a>
             )}
             <a
@@ -443,11 +434,12 @@ function calculateRunnerPricing(minutesTotal, actuatedPlanPrice) {
   });
 }
 
-function PlanCard({ plans, selectedPlan, onSelectPlan, summary }) {
-  const heading = selectedPlan.isEnterprise ? "Custom plan" : "Self-service for GitHub.com";
+function PlanCard({ selectedPlan, onSelectPlan, summary }) {
+  const personal = selectedPlan === PERSONAL;
+  const heading = selectedPlan.isEnterprise ? "Custom plan" : personal ? "Personal" : "Teams";
   const tagline = selectedPlan.isEnterprise
     ? "Larger fleets and tailored support."
-    : "Flat rate per server: $150 each.";
+    : personal ? "For personal GitHub accounts" : "For GitHub organisations";
   return (
     <Card>
       <div className={styles.planGrid}>
@@ -460,7 +452,14 @@ function PlanCard({ plans, selectedPlan, onSelectPlan, summary }) {
             <TrulyUnlimited />
           </div>
           <div className="mt-4">
-            <PlanSelection plans={plans} onSelect={onSelectPlan} />
+            {personal ? (
+              <>
+                <p className="text-sm/6 font-semibold text-gray-900">One server per subscription</p>
+                <p className="mt-2 text-sm text-gray-600">Need more than one server? Subscribe separately for each additional server.</p>
+              </>
+            ) : (
+              <PlanSelection selectedPlan={selectedPlan} onSelect={onSelectPlan} />
+            )}
           </div>
         </div>
         <div className="mt-2 lg:mt-0 lg:w-full lg:max-w-md lg:flex-shrink-0 flex-1">
@@ -592,7 +591,9 @@ const DEFAULT_JOBS = 3000;
 const DEFAULT_AVG_MINUTES = 10;
 
 function PriceCalculator() {
-  const [selectedPlan, setSelectedPlan] = useState(plans[0]);
+  const [teamPlan, setTeamPlan] = useState(plans[0]);
+  const [personal, setPersonal] = useState(false);
+  const selectedPlan = personal ? PERSONAL : teamPlan;
   const [jobs, setJobs] = useState(DEFAULT_JOBS);
   const [minutes, setMinutes] = useState(DEFAULT_AVG_MINUTES);
   const [minutesTotal, setMinutesTotal] = useState(
@@ -626,23 +627,36 @@ function PriceCalculator() {
 
   return (
     <div>
-      <PlanCard
-        plans={plans}
-        selectedPlan={selectedPlan}
-        onSelectPlan={setSelectedPlan}
-        summary={summary}
-      />
+      <fieldset className={styles.accounts}>
+        <legend>Where will you install Actuated?</legend>
+        <div>
+          <label>
+            <input className="sr-only" type="radio" name="account" checked={personal} onChange={() => setPersonal(true)} />
+            <strong>Personal account</strong>
+            <span>${PERSONAL.price} USD/month</span>
+          </label>
+          <label>
+            <input className="sr-only" type="radio" name="account" checked={!personal} onChange={() => setPersonal(false)} />
+            <strong>GitHub organisation</strong>
+            <span>${TEAM_RATE} USD/month per server</span>
+          </label>
+        </div>
+      </fieldset>
+      <PlanCard selectedPlan={selectedPlan} onSelectPlan={setTeamPlan} summary={summary} />
       {!selectedPlan.isEnterprise && (
-        <details className={styles.comparisonDisclosure}><summary>Compare with GitHub-hosted runners</summary><ComparisonSection
-          servers={selectedPlan.servers}
-          jobs={jobs}
-          setJobs={setJobs}
-          minutes={minutes}
-          setMinutes={setMinutes}
-          minutesTotal={minutesTotal}
-          setMinutesTotal={setMinutesTotal}
-          runnerPricing={runnerPricing}
-        /></details>
+        <details className={styles.comparisonDisclosure}>
+          <summary>Compare with GitHub-hosted runners</summary>
+          <ComparisonSection
+            servers={selectedPlan.servers}
+            jobs={jobs}
+            setJobs={setJobs}
+            minutes={minutes}
+            setMinutes={setMinutes}
+            minutesTotal={minutesTotal}
+            setMinutesTotal={setMinutesTotal}
+            runnerPricing={runnerPricing}
+          />
+        </details>
       )}
     </div>
   );

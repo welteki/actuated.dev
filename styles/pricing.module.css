@@ -40,6 +40,14 @@
 @media(max-width:1000px) { .planGrid { gap:26px; grid-template-columns:minmax(0,1fr) minmax(0,340px); } }
 @media(max-width:760px) { .planGrid { grid-template-columns:1fr; gap:25px; } .card > div { padding:21px; } .summary { padding:20px; } .included { grid-template-columns:1fr; gap:24px; } .contact { flex-direction:column; align-items:flex-start; gap:20px; } .comparisonBody > div:first-child > div { padding:0 0 20px; } }
 
-.desktopSlider { position:relative; }
+.desktopSlider { position:relative; margin:0 24px 0 6px; }
 .mobileSelect { display:none; }
-@media(max-width:760px) { .desktopSlider { display:none; } .mobileSelect { display:block; width:100%; min-height:44px; border:1px solid #cdd5e3; border-radius:6px; color:var(--ink); background-color:#fff; font-size:1rem; } }
+@media(max-width:980px) { .desktopSlider { display:none; } .mobileSelect { display:block; width:100%; min-height:44px; border:1px solid #cdd5e3; border-radius:6px; color:var(--ink); background-color:#fff; font-size:1rem; } }
+
+.accounts { margin:0 0 20px; min-width:0; }
+.accounts legend { font-weight:600; margin-bottom:10px; }
+.accounts > div { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#f2f4f8; padding:4px; border-radius:9px; }
+.accounts label { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px 10px; padding:12px; border:1px solid transparent; border-radius:6px; cursor:pointer; font-size:.9375rem; color:var(--muted); }
+.accounts label:has(:checked) { background:white; border-color:var(--blue); color:var(--blue); }
+.accounts label:focus-within { outline:3px solid #8188ee; outline-offset:2px; }
+@media(max-width:760px) { .accounts label { text-align:center; font-size:.875rem; padding:8px 4px; flex-direction:column; } }
